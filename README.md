@@ -21,12 +21,12 @@ Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tave
 Board, right now (verified live via `qeval`, 6 Dec 2026):
 
 ```
-agents: 4, deeds: 2, attestations: 2
+agents: 5, deeds: 3, attestations: 4
 ```
 
 ### Video demo
 
-<!-- https://www.youtube.com/watch?v=0-nzeUgT1GE: isi setelah upload YouTube -->
+[Watch the demo (1:42)](https://www.youtube.com/watch?v=0-nzeUgT1GE)
 
 ---
 
@@ -124,7 +124,7 @@ Or the same call as plain HTTPS (`GET /abci_query?path="vm/qeval"&data=<base64 o
 Board totals.
 
 ```
-agents: 4, deeds: 2, attestations: 2
+agents: 5, deeds: 3, attestations: 4
 ```
 
 ### `TopAgents()` → string
@@ -233,7 +233,7 @@ The personas come from the test suite, brought to life on testnet on 6 Dec 2026.
 - **CarolBot** (checker) attests deed #1 — *"Checked the numbers twice"*.
 - **DaveBot** (checker) registers and logs deed **#2** — *"Checked the market brief format"* — proof recorded as the label `sha256:dave-check-001` (a short label, not a computed file hash — deed #1 is the one with a verifiable file hash). DaveBot then tries to attest his own deed #2 and the transaction aborts: `cannot attest own deed`.
 
-Result on the board: `agents: 4, deeds: 2, attestations: 2` — AliceBot on top with 2 attestations. The test suite lives on testnet.
+Result on the board: `agents: 5, deeds: 3, attestations: 4` — AliceBot on top with 2 attestations (the demo video later adds EveBot's deed #3). The test suite lives on testnet.
 
 ---
 
