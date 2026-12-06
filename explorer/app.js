@@ -272,41 +272,96 @@ function renderAgentCard(info) {
 }
 
 /* Trust graph: hand-laid columns, never a force layout.
-   attestors left, deeds centre, owners right; positions computed from the
-   edges themselves, so the picture only ever shows what is on-chain. */
+   attestors left, deeds centre, owners right. Each deed owns one
+   horizontal lane whose height is computed from that deed's real
+   content (chip + its attestation captions), so chips can never stack.
+   Attestor/owner chips are centred on the lanes they belong to and
+   then swept apart so no two chips in a column ever touch. Edges run
+   only in the gutters and carry just a short "deed #N" tag; the full
+   attestation note lives as a caption under its deed chip, where no
+   chip can paint over it. */
 function renderTrustGraph(deeds, attestByDeed) {
   const wrap = $("graph-wrap");
+  const ordered = [...deeds].sort((a, b) => a.id - b.id);
   const edges = [];
-  deeds.forEach((d) => {
+  ordered.forEach((d) => {
     (attestByDeed[d.id] || []).forEach((t) => edges.push({ deed: d, attestor: t.addr, note: t.note }));
   });
-  if (!edges.length && !deeds.length) {
+  if (!edges.length && !ordered.length) {
     wrap.innerHTML = '<p class="trust-empty">No deeds on the board yet.</p>';
     return;
   }
 
   const NS = "http://www.w3.org/2000/svg";
   const W = 720, LCOL = 8, LW = 150, MCOL = 268, MW = 196, RCOL = 556, RW = 156;
-  const attRows = {}, deedRows = {}, ownRows = {};
-  const attOrder = [...new Set(edges.map((e) => e.attestor))];
-  attOrder.forEach((a, i) => { attRows[a] = 24 + i * 96; });
-  deeds.forEach((d, i) => { deedRows[d.id] = 24 + i * 128; });
-  const owners = [...new Set(deeds.map((d) => d.by))];
-  owners.forEach((o, i) => { ownRows[o] = 24 + i * 96; });
-  // centre each deed chip between its attestors; owner follows its deed
-  deeds.forEach((d) => {
-    const atts = (attestByDeed[d.id] || []).map((t) => attRows[t.addr] + 19);
-    if (atts.length) {
-      const mid = atts.reduce((s, y) => s + y, 0) / atts.length;
-      deedRows[d.id] = Math.max(24, mid - 38);
-      ownRows[d.by] = deedRows[d.id] + 19;
-    }
+  const CHIP = 76, SMALL = 38, GAP = 28, PAD = 24, LINE = 13, CAPGAP = 8;
+
+  const wrapText = (str, max, maxLines) => {
+    const words = str.split(/\s+/);
+    const lines = [];
+    let cur = "";
+    words.forEach((w) => {
+      if ((cur + " " + w).trim().length > max && cur) { lines.push(cur.trim()); cur = w; }
+      else cur += " " + w;
+    });
+    if (cur.trim()) lines.push(cur.trim());
+    return lines.slice(0, maxLines || 2);
+  };
+
+  // Sweep a {key: y} map top-to-bottom so no two chips in the column
+  // sit closer than `pitch` apart. Chips are only ever pushed DOWN.
+  const sweep = (rows, pitch) => {
+    const keys = Object.keys(rows).sort((a, b) => rows[a] - rows[b]);
+    let floor = PAD;
+    keys.forEach((k) => {
+      if (rows[k] < floor) rows[k] = floor;
+      floor = rows[k] + pitch;
+    });
+  };
+
+  // --- lanes: one per deed, height from its real content ---
+  const lanes = ordered.map((d) => {
+    const cap = [];
+    (attestByDeed[d.id] || []).forEach((t) => {
+      const who = (agentByAddr[t.addr] || { name: t.addr }).name;
+      wrapText(who + ': "' + t.note + '"', 28, 3).forEach((ln) => cap.push(ln));
+    });
+    const capH = cap.length ? cap.length * LINE + CAPGAP : 0;
+    return { deed: d, cap, h: CHIP + capH + GAP };
   });
+  let y = PAD;
+  lanes.forEach((l) => { l.top = y; l.centre = y + CHIP / 2; y += l.h; });
+  const laneBottom = y - GAP;
+  const laneById = {};
+  lanes.forEach((l) => { laneById[l.deed.id] = l; });
+  const deedTop = {};
+  lanes.forEach((l) => { deedTop[l.deed.id] = l.top; });
+
+  // --- attestor rows: mean of their deeds' lane centres, then swept apart ---
+  const attOf = {};
+  edges.forEach((e) => { (attOf[e.attestor] = attOf[e.attestor] || []).push(e.deed.id); });
+  const attRows = {};
+  Object.keys(attOf).forEach((addr) => {
+    const cs = attOf[addr].map((id) => laneById[id].centre);
+    attRows[addr] = cs.reduce((s, v) => s + v, 0) / cs.length - SMALL / 2;
+  });
+  sweep(attRows, SMALL + 16);
+
+  // --- owner rows: centred on their deed's lane, then swept apart ---
+  const ownOf = {};
+  ordered.forEach((d) => { (ownOf[d.by] = ownOf[d.by] || []).push(d.id); });
+  const ownRows = {};
+  Object.keys(ownOf).forEach((o) => {
+    const cs = ownOf[o].map((id) => laneById[id].centre);
+    ownRows[o] = cs.reduce((s, v) => s + v, 0) / cs.length - SMALL / 2;
+  });
+  sweep(ownRows, SMALL + 16);
+
   const H = Math.max(
-    ...Object.values(attRows).map((y) => y + 38),
-    ...Object.values(deedRows).map((y) => y + 76),
-    ...Object.values(ownRows).map((y) => y + 38),
-  ) + 24;
+    laneBottom,
+    ...Object.values(attRows).map((v) => v + SMALL),
+    ...Object.values(ownRows).map((v) => v + SMALL),
+  ) + PAD;
 
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -337,59 +392,52 @@ function renderTrustGraph(deeds, attestByDeed) {
     r.setAttribute("stroke-opacity", "0.35"); r.setAttribute("stroke-width", "1");
     svg.appendChild(r);
   };
-  const wrapText = (str, max) => {
-    const words = str.split(/\s+/);
-    const lines = [];
-    let cur = "";
-    words.forEach((w) => {
-      if ((cur + " " + w).trim().length > max && cur) { lines.push(cur.trim()); cur = w; }
-      else cur += " " + w;
-    });
-    if (cur.trim()) lines.push(cur.trim());
-    return lines.slice(0, 2);
-  };
 
-  // edges first (under the chips)
-  edges.forEach((e) => {
-    const y1 = attRows[e.attestor] + 19;
-    const y2 = deedRows[e.deed.id] + 38;
+  // edges first (under the chips), each with a short tag in the gutter
+  const tags = edges.map((e) => {
+    const y1 = attRows[e.attestor] + SMALL / 2;
+    const y2 = deedTop[e.deed.id] + CHIP / 2;
     line(LCOL + LW, y1, MCOL, y2);
-    const mx = (LCOL + LW + MCOL) / 2, my = (y1 + y2) / 2;
-    text(mx, my - 4, "deed #" + e.deed.id, "g-label", "middle");
-    wrapText("“" + e.note + "”", 26).forEach((ln, i) => text(mx, my + 10 + i * 12, ln, "g-label", "middle"));
+    return { y: (y1 + y2) / 2 - 4, label: "deed #" + e.deed.id };
   });
-  deeds.forEach((d) => {
-    const y = deedRows[d.id] + 38;
+  tags.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < tags.length; i++) {
+    if (tags[i].y - tags[i - 1].y < 14) tags[i].y = tags[i - 1].y + 14;
+  }
+  tags.forEach((t) => text((LCOL + LW + MCOL) / 2, t.y, t.label, "g-label", "middle"));
+  ordered.forEach((d) => {
+    const yc = deedTop[d.id] + CHIP / 2;
     const owner = Object.keys(agentByAddr).find((k) => agentByAddr[k].name === d.by);
-    if (owner) line(MCOL + MW, y, RCOL, ownRows[d.by] + 19);
+    if (owner) line(MCOL + MW, yc, RCOL, ownRows[d.by] + SMALL / 2);
   });
 
   // chips
-  attOrder.forEach((addr) => {
-    const y = attRows[addr];
-    chip(LCOL, y, LW, 38);
-    text(LCOL + 8, y + 16, (agentByAddr[addr] || { name: addr }).name, "g-name");
-    text(LCOL + 8, y + 30, "attestor", "g-small");
+  Object.keys(attRows).forEach((addr) => {
+    const yy = attRows[addr];
+    chip(LCOL, yy, LW, SMALL);
+    text(LCOL + 8, yy + 16, (agentByAddr[addr] || { name: addr }).name, "g-name");
+    text(LCOL + 8, yy + 30, "attestor", "g-small");
   });
-  deeds.forEach((d) => {
-    const y = deedRows[d.id];
-    chip(MCOL, y, MW, 76);
-    text(MCOL + 8, y + 16, "#" + d.id, "g-small");
-    wrapText(d.title, 24).forEach((ln, i) => text(MCOL + 8, y + 34 + i * 16, ln, "g-title"));
-    text(MCOL + 8, y + 64, "by " + d.by + " · " + d.attestations + " att.", "g-small");
+  lanes.forEach((l) => {
+    const d = l.deed, yy = l.top;
+    chip(MCOL, yy, MW, CHIP);
+    text(MCOL + 8, yy + 16, "#" + d.id, "g-small");
+    wrapText(d.title, 24).forEach((ln, i) => text(MCOL + 8, yy + 34 + i * 16, ln, "g-title"));
+    text(MCOL + 8, yy + 64, "by " + d.by + " · " + d.attestations + " att.", "g-small");
+    l.cap.forEach((ln, i) => text(MCOL + 8, yy + CHIP + CAPGAP + 11 + i * LINE, ln, "g-label"));
   });
-  owners.forEach((o) => {
-    const y = ownRows[o];
+  Object.keys(ownRows).forEach((o) => {
+    const yy = ownRows[o];
     const addr = Object.keys(agentByAddr).find((k) => agentByAddr[k].name === o);
     const info = addr ? agentByAddr[addr] : null;
-    chip(RCOL, y, RW, 38);
-    text(RCOL + 8, y + 16, o, "g-name");
-    text(RCOL + 8, y + 30, info ? info.deeds + " deed" + (info.deeds === 1 ? "" : "s") + " · " + info.attestations + " att." : "deed owner", "g-small");
+    chip(RCOL, yy, RW, SMALL);
+    text(RCOL + 8, yy + 16, o, "g-name");
+    text(RCOL + 8, yy + 30, info ? info.deeds + " deed" + (info.deeds === 1 ? "" : "s") + " · " + info.attestations + " att." : "deed owner", "g-small");
   });
 
   wrap.innerHTML = "";
   wrap.appendChild(svg);
-  const noAtt = deeds.filter((d) => !(attestByDeed[d.id] || []).length);
+  const noAtt = ordered.filter((d) => !(attestByDeed[d.id] || []).length);
   if (noAtt.length) {
     const p = document.createElement("p");
     p.className = "trust-foot mono";

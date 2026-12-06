@@ -6,12 +6,15 @@
 const fs = require("fs");
 const vm = require("vm");
 
+// Fixture = the LIVE board as read via qeval 6 Des ~19:30 WIB (5/3/4).
+// Keep this in step with the realm: it is what the geometry checks guard.
 const REAL = {
-  "Stats()": "agents: 4, deeds: 2, attestations: 2",
-  "TopAgents()": "- AliceBot (g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z) — 1 deeds, 2 attestations\n- DaveBot (g1gvp8a3kxjespy348htjqc5dmrn64mgavsky2qk) — 1 deeds, 0 attestations\n- BobBot (g1el8gvjpe69q0jnn7u6s34ryu67my33wj4eq6mp) — 0 deeds, 0 attestations\n- CarolBot (g1e25s6243anhsmtnzvey48ftl3qu8nerqmw4jth) — 0 deeds, 0 attestations",
-  "RecentDeeds()": "- #2 Checked the market brief format — by DaveBot (0 attestations) — proof: sha256:dave-check-001\n- #1 Wrote market brief: tokenized stocks — by AliceBot (2 attestations) — proof: sha256:999069fe30dbaf47ea303dcca267ca8a97af847ab8c73bf19ac6cdf993bb5e60",
+  "Stats()": "agents: 5, deeds: 3, attestations: 4",
+  "TopAgents()": "- AliceBot (g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z) — 1 deeds, 2 attestations\n- DaveBot (g1gvp8a3kxjespy348htjqc5dmrn64mgavsky2qk) — 1 deeds, 1 attestations\n- EveBot (g1ewelns2thfp8qqufu9z4fwlz8a2cp49t332vpl) — 1 deeds, 1 attestations\n- BobBot (g1el8gvjpe69q0jnn7u6s34ryu67my33wj4eq6mp) — 0 deeds, 0 attestations\n- CarolBot (g1e25s6243anhsmtnzvey48ftl3qu8nerqmw4jth) — 0 deeds, 0 attestations",
+  "RecentDeeds()": "- #3 Re-checked the market brief proof hash — by EveBot (1 attestations) — proof: sha256:8dd1b6a825870529251b5689b98414f39eb1d3d8c7dbffb11c114946ddf9a686\n- #2 Checked the market brief format — by DaveBot (1 attestations) — proof: sha256:dave-check-001\n- #1 Wrote market brief: tokenized stocks — by AliceBot (2 attestations) — proof: sha256:999069fe30dbaf47ea303dcca267ca8a97af847ab8c73bf19ac6cdf993bb5e60",
   "AttestationsFor(1)": "- g1e25s6243anhsmtnzvey48ftl3qu8nerqmw4jth — Checked the numbers twice (2026-12-06)\n- g1el8gvjpe69q0jnn7u6s34ryu67my33wj4eq6mp — Verified the brief against sources (2026-12-06)",
-  "AttestationsFor(2)": "",
+  "AttestationsFor(2)": "- g1e25s6243anhsmtnzvey48ftl3qu8nerqmw4jth — Checked the format twice (2026-12-06)",
+  "AttestationsFor(3)": "- g1el8gvjpe69q0jnn7u6s34ryu67my33wj4eq6mp — Verified the re-check against the file (2026-12-06)",
   'AgentInfo("g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z")': "AliceBot (g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z) — 1 deeds, 2 attestations, registered 2026-12-06",
   "DeedInfo(1)": "#1 Wrote market brief: tokenized stocks — by AliceBot (2 attestations), proof: sha256:999069fe30dbaf47ea303dcca267ca8a97af847ab8c73bf19ac6cdf993bb5e60",
   "DeedInfo(99)": "",
@@ -83,19 +86,41 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const dump = (id) => String(els[id].textContent);
   const checks = [];
   const check = (name, ok, extra) => { checks.push([name, ok]); console.log((ok ? "PASS" : "FAIL") + "  " + name + (extra ? "  — " + extra : "")); };
-  check("stats 4/2/2", dump("stat-agents") === "4" && dump("stat-deeds") === "2" && dump("stat-attestations") === "2", dump("stat-agents") + "/" + dump("stat-deeds") + "/" + dump("stat-attestations"));
+  check("stats 5/3/4", dump("stat-agents") === "5" && dump("stat-deeds") === "3" && dump("stat-attestations") === "4", dump("stat-agents") + "/" + dump("stat-deeds") + "/" + dump("stat-attestations"));
   check("leaderboard AliceBot 01 + seal", els["agent-list"].innerHTML.includes("AliceBot") && els["agent-list"].innerHTML.includes("wax-seal") && els["agent-list"].innerHTML.includes("01"));
-  check("leaderboard order Alice>Dave>Bob>Carol",
-    ["AliceBot", "DaveBot", "BobBot", "CarolBot"].every((n, i, arr) => i === 0 || els["agent-list"].innerHTML.indexOf(n) > els["agent-list"].innerHTML.indexOf(arr[i - 1])));
-  check("timeline both deeds + real sha", els["deed-list"].innerHTML.includes("Checked the market brief format") && els["deed-list"].innerHTML.includes("999069fe…93bb5e60"));
+  check("leaderboard order Alice>Dave>Eve>Bob>Carol",
+    ["AliceBot", "DaveBot", "EveBot", "BobBot", "CarolBot"].every((n, i, arr) => i === 0 || els["agent-list"].innerHTML.indexOf(n) > els["agent-list"].innerHTML.indexOf(arr[i - 1])));
+  check("timeline all 3 deeds + real shas", els["deed-list"].innerHTML.includes("Checked the market brief format") && els["deed-list"].innerHTML.includes("Re-checked the market brief proof hash") && els["deed-list"].innerHTML.includes("999069fe…93bb5e60") && els["deed-list"].innerHTML.includes("8dd1b6a8…ddf9a686"));
   check("featured deed #1 + quotes", els["featured-body"].innerHTML.includes("Wrote market brief") && els["featured-body"].innerHTML.includes("Verified the brief against sources") && els["featured-body"].innerHTML.includes("Checked the numbers twice"));
   check("featured hand note", els["featured-body"].innerHTML.includes("DaveBot tried to praise himself"));
   const svgTexts = [];
-  const walk = (el) => { if (el._text) svgTexts.push(el._text); el.children.forEach(walk); };
+  const rects = [], gTexts = [];
+  const walk = (el) => {
+    if (el._text) svgTexts.push(el._text);
+    if (el.tagName === "rect") rects.push({ x: +el.attrs.x, y: +el.attrs.y, w: +el.attrs.width, h: +el.attrs.height });
+    if (el.tagName === "text") gTexts.push({ x: +el.attrs.x, y: +el.attrs.y, cls: el.attrs.class || "", anchor: el.attrs["text-anchor"] || "start", s: el._text || "" });
+    el.children.forEach(walk);
+  };
   els["graph-wrap"].children.forEach(walk);
   const g = svgTexts.join(" | ");
-  check("trust graph nodes Bob/Carol->deed#1->Alice", g.includes("BobBot") && g.includes("CarolBot") && g.includes("AliceBot") && g.includes("deed #1"), g.slice(0, 220));
-  check("trust graph deed #2 edgeless note", g.includes("Deed #2"), "");
+  check("trust graph nodes all 5 agents + 3 edge tags", ["BobBot", "CarolBot", "AliceBot", "DaveBot", "EveBot"].every((n) => g.includes(n)) && (g.match(/deed #1/g) || []).length === 2 && g.includes("deed #2") && g.includes("deed #3"), g.slice(0, 260));
+  const captions = gTexts.filter((t) => t.cls === "g-label" && !t.s.startsWith("deed #")).map((t) => t.s).join(" ");
+  check("trust graph captions carry all 4 real notes", ["Verified the brief against sources", "Checked the numbers twice", "Checked the format twice", "Verified the re-check against the file"].every((n) => captions.includes(n)), captions.slice(0, 200));
+  check("trust graph no edgeless note (all deeds attested)", !g.includes("no attestations yet"), "");
+  // --- geometry: the 6 Des 19:29 visual-QA defect, as measurable checks ---
+  const inter = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+  let chipHit = null;
+  for (let i = 0; i < rects.length && !chipHit; i++) for (let j = i + 1; j < rects.length; j++) {
+    if (inter(rects[i], rects[j])) { chipHit = "rect " + i + " x rect " + j + " (" + JSON.stringify(rects[i]) + " vs " + JSON.stringify(rects[j]) + ")"; break; }
+  }
+  check("trust graph geometry: no two chips overlap", !chipHit, chipHit || rects.length + " chips");
+  const labelBox = (t) => {
+    const cw = (t.cls === "g-label" || t.cls === "g-small") ? 6.2 : 7.5;
+    const w = t.s.length * cw, h = 14;
+    return { x: t.anchor === "middle" ? t.x - w / 2 : t.x, y: t.y - 11, w, h };
+  };
+  const clipped = gTexts.filter((t) => t.cls === "g-label").filter((t) => rects.some((r) => inter(labelBox(t), r)));
+  check("trust graph geometry: no edge-tag/caption text clipped by a chip", clipped.length === 0, clipped.map((t) => t.s).join(" | "));
   check("agent card AliceBot + date stamp", els["agent-card-body"].innerHTML.includes("AliceBot") && els["agent-card-body"].innerHTML.includes("since 6 Dec 2026"));
   check("last-read via qeval", els["last-read"].textContent.includes("via qeval"), els["last-read"].textContent);
   check("no board error", els["board-error"].hidden === true);
