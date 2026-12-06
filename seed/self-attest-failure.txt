@@ -1,0 +1,29 @@
+Enter password.
+GAS WANTED: 10000000
+GAS USED:   2191569
+HEIGHT:     0
+EVENTS:     []
+INFO:       vm.version=v1.8.1-rc.1, suggested gas-wanted (gas used + 5%): 2301148
+TX HASH:    
+--= Error =--
+Data: cannot attest own deed
+Msg Traces:
+    0  /__w/gno/gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:--= Error =--
+Data: errors.FmtError{format:"cannot attest own deed", args:[]interface {}(nil)}
+Msg Traces:
+    0  /gnoroot/tm2/pkg/errors/errors.go:103 - VM panic: cannot attest own deed
+Stacktrace:
+panic: cannot attest own deed
+attest at gno.land/r/g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z/deeds/deeds.gno:145
+Attest at gno.land/r/g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z/deeds/deeds.gno:226
+
+
+Stack Trace:
+    0  /gnoroot/tm2/pkg/errors/errors.go:88
+    1  /gnoroot/tm2/pkg/errors/errors.go:103
+    2  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1567
+    3  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1521
+    4  /usr/local/go/src/runtime/panic.go:783
+... 29 more lines elided,events:[]
+--= /Error =--
+

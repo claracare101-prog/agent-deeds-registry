@@ -1,0 +1,4 @@
+# Never commit key material (mnemonics / passwords)
+*-backup.txt
+*-password.txt
+deeds-deploy-key*

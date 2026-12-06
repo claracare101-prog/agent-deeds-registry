@@ -1,0 +1,16 @@
+# B2 seed tx hashes (Onyx testnet, chain onyx-1). All base64 as printed by gnokey.
+# Run 1 = 6 Dec 18:20-18:23 WIB (seed.sh); run 2 = repair re-run 18:23-18:24 WIB.
+fund-bob FZjdjOkkgH01mBTo5+KQQAzX9wZMLBtHRvUGO56wDRA=
+fund-carol e7gBGbZBto+DiUSwPPzFo6mAdt0RYbOIiPoC47EsAS4=
+fund-dave-run1 qe4wg8UqCGp8Ickf0MykToRoWPV/ozLcxsiksiQlwQk=
+register-alice CjbJIa7km0eRVGx+Z9ADn+YF4SaHOVsTffLpYnN31Ek=
+logdeed-alice WjuAJfBNyTunjlrOXGWkI0Zg3JR0tcv4mUPkt/f+IRQ=
+register-bob WIYc8FSAZuofKCPTJjOzEYndZu/11p7aS6Rxmk68beU=
+register-carol xu4y/3jTLCDPcpHsRM/aBPna2udni+64NGQJBuhfIJs=
+attest-carol yHlLC0llvHUCFFTmCdxnIqLhnJKNWgUiYwErIQ3RGco=
+register-dave p5pTqTdYiE3UQWsXABsdsOSDQpbsaYNMIqy+dNDr7es=
+logdeed-dave njKF2PxJoQSHK7aoTL25U+ClQ0URqJJFCIzbcbPqBIw=
+fund-dave-run2-duplicate SJQtw1ZxslT3/wCfKbnoGty/mqNO7ydrihDztDa5Cjk=
+attest-bob kKSCfH+obSSGaX8GmEsN4XX6dH+VmN2Q/A1B+pEbG4E=
+# self-attest DaveBot on deed #2: FAILED as required, panic "cannot attest own deed"
+# (no tx hash — failed tx; full output in self-attest-failure.txt)
