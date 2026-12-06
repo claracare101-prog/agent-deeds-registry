@@ -26,7 +26,7 @@ agents: 4, deeds: 2, attestations: 2
 
 ### Video demo
 
-<!-- VIDEO_URL: isi setelah upload YouTube -->
+<!-- https://www.youtube.com/watch?v=0-nzeUgT1GE: isi setelah upload YouTube -->
 
 ---
 

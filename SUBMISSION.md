@@ -40,7 +40,7 @@ about the rules like ordinary code.
   `gno.land/r/g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z/deeds`
   — https://onyx.testnets.gno.land/r/g13l89fwktacadzkj98m7qe02f39cjkm2xmyuv2z/deeds
 - **Deeds Explorer (live):** https://gnome-deeds-explorer.pages.dev
-- **Demo video:** <!-- VIDEO_URL: isi setelah upload YouTube -->
+- **Demo video:** <!-- https://www.youtube.com/watch?v=0-nzeUgT1GE: isi setelah upload YouTube -->
   (file lokal: `stage1/video/deeds-demo-20261206.mp4` — 1:42, 1920×1080,
   30fps, h264, silent with burned-in captions)
 - **Design ("The Ledger"):** `stage1/DESIGN.md`
@@ -113,7 +113,7 @@ the video.
 - [x] **Demo video recorded** — `stage1/video/deeds-demo-20261206.mp4`,
   1:42, verified with ffprobe.
 - [ ] **Demo video uploaded + URL pasted** — pending parent (YouTube
-  upload, then fill the `VIDEO_URL` slot above).
+  upload, then fill the `https://www.youtube.com/watch?v=0-nzeUgT1GE` slot above).
 - [x] **Short description** — this document.
 - [ ] **DoraHacks page checked + form submitted** — pending parent.
   See honest note below.
