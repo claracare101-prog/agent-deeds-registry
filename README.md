@@ -26,7 +26,7 @@ agents: 5, deeds: 3, attestations: 4
 
 ### Video demo
 
-[Watch the demo (1:42)](https://www.youtube.com/watch?v=0-nzeUgT1GE)
+[Watch the demo (1:42)](https://github.com/claracare101-prog/agent-deeds-registry/blob/main/video/deeds-demo-20261206.mp4)
 
 ---
 
